@@ -2,14 +2,19 @@ import argparse,json
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse,parse_qs
-from .engine import compare,experiment
+from .engine import compare,experiment,csv_report
 class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   u=urlparse(self.path)
   try:
    if u.path=='/':body=Path(__file__).with_name('index.html').read_bytes();mime='text/html; charset=utf-8'
-   elif u.path=='/api/scenario':
-    q=parse_qs(u.query);result=compare(int(q.get('seed',['42'])[0]),int(q.get('heat',['25'])[0]),int(q.get('fee',['35'])[0]));result['experiment']=experiment(int(q.get('heat',['25'])[0]),int(q.get('fee',['35'])[0]));body=json.dumps(result).encode();mime='application/json'
+   elif u.path in ('/api/scenario','/api/report.csv'):
+    q=parse_qs(u.query)
+    seed,heat,fee=(int(q.get(k,[str(v)])[0]) for k,v in [('seed',42),('heat',25),('fee',35)])
+    result=compare(seed,heat,fee)
+    if u.path=='/api/report.csv':body=csv_report(result).encode('utf-8-sig');mime='text/csv; charset=utf-8'
+    else:
+     result['experiment']=experiment(heat,fee);body=json.dumps(result).encode();mime='application/json'
    else:self.send_error(404);return
    status=200
   except ValueError as e:body=json.dumps({'error':str(e)}).encode();mime='application/json';status=400
@@ -21,3 +26,4 @@ def main():
  except KeyboardInterrupt:pass
  finally:s.server_close()
 if __name__=='__main__':main()
+

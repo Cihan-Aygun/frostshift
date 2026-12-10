@@ -18,3 +18,15 @@ class Tests(unittest.TestCase):
  def test_invalid(self):
   with self.assertRaises(ValueError):run(heat=-1)
 if __name__=='__main__':unittest.main()
+
+
+class ReportChecks(unittest.TestCase):
+ def test_daily_sales_and_csv(self):
+  from frostshift.engine import csv_report
+  import csv,io
+  data=compare()
+  for result in data['scenarios']:
+   self.assertEqual(sum(day['sold'] for day in result['history']),result['sold'])
+   self.assertAlmostEqual(sum(day['cost'] for day in result['history']),result['cost'],delta=.05)
+  rows=list(csv.DictReader(io.StringIO(csv_report(data))))
+  self.assertEqual(len(rows),21)
